@@ -6,6 +6,7 @@ import json
 import re
 import subprocess
 import sys
+from typing import Optional
 
 
 REPO = "openai/codex"
@@ -96,7 +97,9 @@ class ReleaseError(RuntimeError):
     pass
 
 
-def run_gh_api(endpoint: str, *, method: str = "GET", payload: dict | None = None) -> dict:
+def run_gh_api(
+    endpoint: str, *, method: str = "GET", payload: Optional[dict] = None
+) -> dict:
     print(f"Running gh api {method} {endpoint}")
     command = [
         "gh",
@@ -286,7 +289,7 @@ def list_releases() -> list[dict]:
     return response
 
 
-def strip_tag_prefix(tag: str | None) -> str | None:
+def strip_tag_prefix(tag: Optional[str]) -> Optional[str]:
     if not tag:
         return None
     prefix = "rust-v"

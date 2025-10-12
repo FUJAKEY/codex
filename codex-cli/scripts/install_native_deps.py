@@ -341,7 +341,7 @@ def _download_file(url: str, dest: Path) -> None:
 def extract_archive(
     archive_path: Path,
     archive_format: str,
-    archive_member: str | None,
+    archive_member: Optional[str],
     dest: Path,
 ) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)

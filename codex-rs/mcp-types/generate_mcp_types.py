@@ -15,7 +15,7 @@ from pathlib import Path
 from shutil import copy2
 
 # Helper first so it is defined when other functions call it.
-from typing import Any, Literal
+from typing import Any, Literal, Optional, Union
 
 
 SCHEMA_VERSION = "2025-06-18"
@@ -327,11 +327,11 @@ extra_defs = []
 
 @dataclass
 class StructField:
-    viz: Literal["pub"] | Literal["const"]
+    viz: Union[Literal["pub"], Literal["const"]]
     name: str
     type_name: str
-    serde: str | None = None
-    comment: str | None = None
+    serde: Optional[str] = None
+    comment: Optional[str] = None
 
     def append(self, out: list[str], supports_const: bool) -> None:
         if self.comment:
@@ -351,7 +351,7 @@ def define_struct(
     name: str,
     properties: dict[str, Any],
     required_props: set[str],
-    description: str | None,
+    description: Optional[str],
 ) -> list[str]:
     out: list[str] = []
 
@@ -462,7 +462,7 @@ def add_trait_impl(
 
 
 def define_string_enum(
-    name: str, enum_values: Any, out: list[str], description: str | None
+    name: str, enum_values: Any, out: list[str], description: Optional[str]
 ) -> None:
     emit_doc_comment(description, out)
     out.append(STANDARD_DERIVE)
@@ -491,7 +491,9 @@ def define_untagged_enum(name: str, type_list: list[str], out: list[str]) -> Non
     out.append("}\n\n")
 
 
-def define_any_of(name: str, list_of_refs: list[Any], description: str | None = None) -> list[str]:
+def define_any_of(
+    name: str, list_of_refs: list[Any], description: Optional[str] = None
+) -> list[str]:
     """Generate a Rust enum for a JSON-Schema `anyOf` union.
 
     For most types we simply map each `$ref` inside the `anyOf` list to a
@@ -577,7 +579,7 @@ def define_any_of(name: str, list_of_refs: list[Any], description: str | None = 
     return out
 
 
-def get_serde_annotation_for_anyof_type(type_name: str) -> str | None:
+def get_serde_annotation_for_anyof_type(type_name: str) -> Optional[str]:
     # TODO: Solve this in a more generic way.
     match type_name:
         case "ClientRequest":
@@ -589,9 +591,9 @@ def get_serde_annotation_for_anyof_type(type_name: str) -> str | None:
 
 
 def map_type(
-    typedef: dict[str, any],
-    prop_name: str | None = None,
-    struct_name: str | None = None,
+    typedef: dict[str, Any],
+    prop_name: Optional[str] = None,
+    struct_name: Optional[str] = None,
 ) -> str:
     """typedef must have a `type` key, but may also have an `items`key."""
     ref_prop = typedef.get("$ref", None)
@@ -663,7 +665,7 @@ def map_type(
 class RustProp:
     name: str
     # serde annotation, if necessary
-    serde: str | None = None
+    serde: Optional[str] = None
 
 
 def rust_prop_name(name: str, is_optional: bool) -> RustProp:
@@ -696,7 +698,7 @@ def rust_prop_name(name: str, is_optional: bool) -> RustProp:
     return RustProp(prop_name, serde_str)
 
 
-def to_snake_case(name: str) -> str:
+def to_snake_case(name: str) -> Optional[str]:
     """Convert a camelCase or PascalCase name to snake_case."""
     snake_case = name[0].lower() + "".join("_" + c.lower() if c.isupper() else c for c in name[1:])
     if snake_case != name:
@@ -710,7 +712,7 @@ def capitalize(name: str) -> str:
     return name[0].upper() + name[1:]
 
 
-def check_string_list(value: Any) -> list[str] | None:
+def check_string_list(value: Any) -> Optional[list[str]]:
     """If the value is a list of strings, return it. Otherwise, return None."""
     if not isinstance(value, list):
         return None
@@ -726,7 +728,7 @@ def type_from_ref(ref: str) -> str:
     return ref.split("/")[-1]
 
 
-def emit_doc_comment(text: str | None, out: list[str]) -> None:
+def emit_doc_comment(text: Optional[str], out: list[str]) -> None:
     """Append Rust doc comments derived from the JSON-schema description."""
     if not text:
         return
