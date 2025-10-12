@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
+from typing import Optional
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -90,7 +91,7 @@ def resolve_release_workflow(version: str) -> dict:
     return workflow
 
 
-def resolve_workflow_url(version: str, override: str | None) -> tuple[str, str | None]:
+def resolve_workflow_url(version: str, override: Optional[str]) -> tuple[str, Optional[str]]:
     if override:
         return override, None
 
@@ -129,9 +130,9 @@ def main() -> int:
     packages = list(args.packages)
     native_components = collect_native_components(packages)
 
-    vendor_temp_root: Path | None = None
-    vendor_src: Path | None = None
-    resolved_head_sha: str | None = None
+    vendor_temp_root: Optional[Path] = None
+    vendor_src: Optional[Path] = None
+    resolved_head_sha: Optional[str] = None
 
     final_messsages = []
 

@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from typing import Optional
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 CODEX_CLI_ROOT = SCRIPT_DIR.parent
@@ -142,7 +143,7 @@ def main() -> int:
     return 0
 
 
-def prepare_staging_dir(staging_dir: Path | None) -> tuple[Path, bool]:
+def prepare_staging_dir(staging_dir: Optional[Path]) -> tuple[Path, bool]:
     if staging_dir is not None:
         staging_dir = staging_dir.resolve()
         staging_dir.mkdir(parents=True, exist_ok=True)
@@ -206,7 +207,7 @@ def stage_sources(staging_dir: Path, version: str, package: str) -> None:
         out.write("\n")
 
 
-def run_command(cmd: list[str], cwd: Path | None = None) -> None:
+def run_command(cmd: list[str], cwd: Optional[Path] = None) -> None:
     print("+", " ".join(cmd))
     subprocess.run(cmd, cwd=cwd, check=True)
 
