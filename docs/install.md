@@ -1,40 +1,39 @@
-## Install & build
+# Установка Codex в Node.js
 
-### System requirements
+## Предварительные требования
+- Node.js версии 22 или новее.
+- pnpm версии 9.0.0 или новее (рекомендуемый менеджер пакетов монорепозитория).
+- Git с доступом к GitHub, чтобы получить исходный код.
 
-| Requirement                 | Details                                                         |
-| --------------------------- | --------------------------------------------------------------- |
-| Operating systems           | macOS 12+, Ubuntu 20.04+/Debian 10+, or Windows 11 **via WSL2** |
-| Git (optional, recommended) | 2.23+ for built-in PR helpers                                   |
-| RAM                         | 4-GB minimum (8-GB recommended)                                 |
+## Установка из GitHub
+1. Добавьте удалённый репозиторий как зависимость проекта:
+   ```bash
+   pnpm add <ваш-github-аккаунт>/codex
+   ```
+   Либо укажите полный HTTPS-URL:
+   ```bash
+   pnpm add git+https://github.com/<ваш-github-аккаунт>/codex.git
+   ```
+2. pnpm автоматически создаст симлинк в `node_modules` на корень проекта. Если внутри репозитория есть конкретный пакет (например, `sdk`), устанавливайте его точечным путём:
+   ```bash
+   pnpm add git+https://github.com/<ваш-github-аккаунт>/codex.git#sdk
+   ```
 
-### DotSlash
+## Локальная установка из клона
+1. Клонируйте репозиторий и перейдите в него:
+   ```bash
+   git clone https://github.com/<ваш-github-аккаунт>/codex.git
+   cd codex
+   ```
+2. Установите зависимости:
+   ```bash
+   pnpm install
+   ```
+3. Соберите и опубликуйте нужный пакет в локальном реестре (например, с помощью `pnpm pack`) или подключайте его через `pnpm link`:
+   ```bash
+   pnpm --filter sdk install
+   pnpm --filter sdk build
+   pnpm --filter sdk pack
+   ```
 
-The GitHub Release also contains a [DotSlash](https://dotslash-cli.com/) file for the Codex CLI named `codex`. Using a DotSlash file makes it possible to make a lightweight commit to source control to ensure all contributors use the same version of an executable, regardless of what platform they use for development.
-
-### Build from source
-
-```bash
-# Clone the repository and navigate to the root of the Cargo workspace.
-git clone https://github.com/openai/codex.git
-cd codex/codex-rs
-
-# Install the Rust toolchain, if necessary.
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
-source "$HOME/.cargo/env"
-rustup component add rustfmt
-rustup component add clippy
-
-# Build Codex.
-cargo build
-
-# Launch the TUI with a sample prompt.
-cargo run --bin codex -- "explain this codebase to me"
-
-# After making changes, ensure the code is clean.
-cargo fmt -- --config imports_granularity=Item
-cargo clippy --tests
-
-# Run the tests.
-cargo test
-```
+После публикации пакета вы можете установить его из любого проекта Node.js обычной командой `pnpm add <имя-пакета>`.

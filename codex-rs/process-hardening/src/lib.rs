@@ -28,11 +28,25 @@ pub(crate) fn pre_main_hardening_linux() {
     // Disable ptrace attach / mark process non-dumpable.
     let ret_code = unsafe { libc::prctl(libc::PR_SET_DUMPABLE, 0, 0, 0, 0) };
     if ret_code != 0 {
-        eprintln!(
-            "ERROR: prctl(PR_SET_DUMPABLE, 0) failed: {}",
-            std::io::Error::last_os_error()
-        );
-        std::process::exit(PRCTL_FAILED_EXIT_CODE);
+        let err = std::io::Error::last_os_error();
+        match err.raw_os_error() {
+            // Some sandboxes report a failure without setting errno, so treat that as non-fatal.
+            Some(0) | None => {
+                eprintln!(
+                    "WARNING: prctl(PR_SET_DUMPABLE, 0) returned a failure without errno; continuing"
+                );
+            }
+            // Sandboxes may also disallow PR_SET_DUMPABLE, surfacing EPERM.
+            Some(libc::EPERM) => {
+                eprintln!(
+                    "WARNING: prctl(PR_SET_DUMPABLE, 0) not permitted in this environment (EPERM); continuing"
+                );
+            }
+            _ => {
+                eprintln!("ERROR: prctl(PR_SET_DUMPABLE, 0) failed: {}", err);
+                std::process::exit(PRCTL_FAILED_EXIT_CODE);
+            }
+        }
     }
 
     // For "defense in depth," set the core file size limit to 0.
