@@ -50,7 +50,11 @@ pnpm add -D git+https://github.com/<ваш-github-аккаунт>/codex.git#code
    ```bash
    corepack enable
    corepack prepare pnpm@10.8.1 --activate
+   pnpm setup                # создаст PNPM_HOME и пропишет глобальные бинари
    ```
+   Команда `pnpm setup` автоматически создаст каталог `PNPM_HOME`, добавит его в `~/.profile`
+   и позволит глобальным линкам попадать в `PATH`. Если ваша система не поддерживает `pnpm setup`,
+   вручную задайте переменную окружения `PNPM_HOME` и добавьте её в `PATH`.
 3. Гидрируйте зависимости CLI и скачайте нативные бинарии:
    ```bash
    cd codex-cli
@@ -62,7 +66,9 @@ pnpm add -D git+https://github.com/<ваш-github-аккаунт>/codex.git#code
    ```bash
    pnpm link --global
    ```
-   Теперь глобальный каталог pnpm добавит исполняемый файл `codex`.
+   Если увидите `ERR_PNPM_NO_GLOBAL_BIN_DIR`, выполните `pnpm setup` (или убедитесь, что `PNPM_HOME`
+   существует и добавлен в `PATH`), после чего повторите команду. Успешная линковка поместит `codex`
+   в глобальный каталог pnpm.
 5. (Опционально) Работайте из клона, не устанавливая глобально:
    ```bash
    pnpm --dir codex-cli exec node bin/codex.js --help
@@ -118,3 +124,17 @@ pnpm add -D git+https://github.com/<ваш-github-аккаунт>/codex.git#v0.6
 ```
 
 При локальной установке достаточно повторно запустить `python scripts/install_native_deps.py .` — скрипт скачает последние бинарные артефакты.
+
+## Устранение неполадок
+
+- **`ERR_PNPM_NO_GLOBAL_BIN_DIR` при `pnpm link --global`.** Запустите `pnpm setup` и перезапустите
+  терминал, либо вручную создайте каталог `PNPM_HOME`, добавьте его в `PATH` и повторите линковку.
+- **`TypeError: unsupported operand type(s) for |: '_GenericAlias' and 'NoneType'` при запуске
+  `install_native_deps.py`.** Это признак Python < 3.9. Обновите Python до версии 3.9+ либо используйте
+  системный Python 3.12+, после чего повторите установку. Скрипт поддерживает Python 3.9 и новее.
+- **`Required executable 'gh' was not found in PATH`.** Установите GitHub CLI (`https://cli.github.com/`),
+  выполните `gh auth login` с правами чтения артефактов репозитория и повторите `python scripts/install_native_deps.py .`.
+  Альтернативно скачайте артефакты вручную и укажите локальный путь через `--workflow-url`.
+- **`ENOENT` на бинарь `codex` при запуске `pnpm exec node bin/codex.js --help`.** Убедитесь, что
+  каталог `vendor/<target>/codex/` содержит скачанные бинарии. Если нет — повторите установку
+  нативных зависимостей после успешной авторизации `gh`.

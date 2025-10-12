@@ -8,11 +8,12 @@ import shutil
 import subprocess
 import tarfile
 import tempfile
+import textwrap
 import zipfile
 from dataclasses import dataclass
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
-from typing import Iterable, Sequence
+from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 from urllib.parse import urlparse
 from urllib.request import urlopen
 
@@ -51,7 +52,7 @@ BINARY_COMPONENTS = {
     ),
 }
 
-RG_TARGET_PLATFORM_PAIRS: list[tuple[str, str]] = [
+RG_TARGET_PLATFORM_PAIRS: List[Tuple[str, str]] = [
     ("x86_64-unknown-linux-musl", "linux-x86_64"),
     ("aarch64-unknown-linux-musl", "linux-aarch64"),
     ("x86_64-apple-darwin", "macos-x86_64"),
@@ -61,6 +62,23 @@ RG_TARGET_PLATFORM_PAIRS: list[tuple[str, str]] = [
 ]
 RG_TARGET_TO_PLATFORM = {target: platform for target, platform in RG_TARGET_PLATFORM_PAIRS}
 DEFAULT_RG_TARGETS = [target for target, _ in RG_TARGET_PLATFORM_PAIRS]
+
+
+def _ensure_executable(name: str, install_hint: str) -> None:
+    """Raise a helpful error if the required executable is missing."""
+
+    if shutil.which(name) is not None:
+        return
+
+    message = textwrap.dedent(
+        f"""
+        Required executable '{name}' was not found in PATH.
+
+        {install_hint.strip()}
+        """
+    ).strip()
+
+    raise RuntimeError(message)
 
 
 def parse_args() -> argparse.Namespace:
@@ -130,10 +148,10 @@ def main() -> int:
 
 def fetch_rg(
     vendor_dir: Path,
-    targets: Sequence[str] | None = None,
+    targets: Optional[Sequence[str]] = None,
     *,
     manifest_path: Path,
-) -> list[Path]:
+) -> List[Path]:
     """Download ripgrep binaries described by the DotSlash manifest."""
 
     if targets is None:
@@ -151,7 +169,7 @@ def fetch_rg(
     if not targets:
         return []
 
-    task_configs: list[tuple[str, str, dict]] = []
+    task_configs: List[Tuple[str, str, dict]] = []
     for target in targets:
         platform_key = RG_TARGET_TO_PLATFORM.get(target)
         if platform_key is None:
@@ -163,7 +181,7 @@ def fetch_rg(
 
         task_configs.append((target, platform_key, platform_info))
 
-    results: dict[str, Path] = {}
+    results: Dict[str, Path] = {}
     max_workers = min(len(task_configs), max(1, (os.cpu_count() or 1)))
 
     print("Installing ripgrep binaries for targets: " + ", ".join(targets))
@@ -190,6 +208,12 @@ def fetch_rg(
 
 
 def _download_artifacts(workflow_id: str, dest_dir: Path) -> None:
+    _ensure_executable(
+        "gh",
+        "Install GitHub CLI (https://cli.github.com/) and authenticate with 'gh auth login',\n"
+        "or provide pre-downloaded artifacts in the directory passed via --workflow-url.",
+    )
+
     cmd = [
         "gh",
         "run",
