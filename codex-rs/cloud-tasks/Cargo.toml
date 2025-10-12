@@ -29,7 +29,7 @@ base64 = "0.22"
 serde_json = "1"
 reqwest = { version = "0.12", features = ["json"] }
 serde = { version = "1", features = ["derive"] }
-unicode-width = "0.1"
+unicode-width = "0.2"
 codex-tui = { path = "../tui" }
 
 [dev-dependencies]
